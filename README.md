@@ -151,5 +151,6 @@ php artisan test tests/Feature/AuthEmailVerificationAndPasswordResetTest.php
 
 ## Jenis Pengguna
 
-- **Admin:** Mengelola data dan aktivitas operasional laundry.
+- **Owner:** Mengelola data dan aktivitas operasional laundry.
+-  **Kasir:** Mengkonfirmasi pembayaran dan transaksi serta update status.
 - **Pelanggan:** Mengakses layanan, melakukan pemesanan, melihat antrean, dan memantau status laundry.
