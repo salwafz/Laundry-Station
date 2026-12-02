@@ -13,9 +13,9 @@ class OwnerSeeder extends Seeder
         DB::table('users')->insertOrIgnore([
             'name' => 'Owner Laundry Station',
             'username' => 'owner',
-            'email' => 'owner@laundrystation.local',
+            'email' => 'burgrl@gmail.com',
             'phone' => '080000000000',
-            'password' => Hash::make('OwnerLS2026!'),
+            'password' => Hash::make('12345678'),
             'role' => 'owner',
             'stamps' => 0,
             'free_wash_balance' => 0,

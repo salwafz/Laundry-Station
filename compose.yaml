@@ -1,0 +1,116 @@
+services:
+  app:
+    build:
+      context: .
+      target: app
+    container_name: laundrystation-app
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    environment:
+      APP_ROLE: app
+      RUN_MIGRATIONS: "true"
+      RUN_SEEDERS: "false"
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - laundrystation
+
+  web:
+    build:
+      context: .
+      target: web
+    container_name: laundrystation-web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - app_storage:/var/www/html/storage:ro
+    depends_on:
+      - app
+    networks:
+      - laundrystation
+
+  scheduler:
+    build:
+      context: .
+      target: app
+    container_name: laundrystation-scheduler
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    environment:
+      APP_ROLE: scheduler
+      RUN_MIGRATIONS: "false"
+      RUN_SEEDERS: "false"
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - laundrystation
+
+  queue:
+    build:
+      context: .
+      target: app
+    container_name: laundrystation-queue
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    environment:
+      APP_ROLE: queue
+      RUN_MIGRATIONS: "false"
+      RUN_SEEDERS: "false"
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=90"]
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - laundrystation
+
+  db:
+    image: mysql:8.0
+    container_name: laundrystation-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: laundrystation
+      MYSQL_USER: laundrystation
+      MYSQL_PASSWORD: laundrystation_secret
+      MYSQL_ROOT_PASSWORD: root_secret_change_me
+    ports:
+      - "${DB_FORWARD_PORT:-3307}:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_secret_change_me"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - laundrystation
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: laundrystation-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+      - "1025:1025"
+    networks:
+      - laundrystation
+
+volumes:
+  db_data:
+  app_storage:
+
+networks:
+  laundrystation:
+    driver: bridge
