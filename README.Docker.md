@@ -56,3 +56,20 @@ docker compose exec app php artisan db:seed --force
   ```bash
   docker compose down -v
   ```
+
+## 6. Deploy melalui Portainer
+
+Workflow GitHub Actions di `.github/workflows/docker-build.yml` membangun image `app` dan `web`, lalu menerbitkannya ke GitHub Container Registry (GHCR) saat ada push ke branch `master` atau tag `v*`. Pull request hanya menjalankan build tanpa menerbitkan image.
+
+1. Pastikan workflow memiliki izin **Read and write permissions** untuk package di repository (**Settings → Actions → General → Workflow permissions**).
+2. Di Portainer, buat Stack dari Git repository ini dan pilih file Compose `compose.portainer.yaml`.
+3. Isi environment variables Stack berikut:
+   - `APP_KEY`: kunci Laravel, misalnya hasil `php artisan key:generate --show`.
+   - `APP_URL`: URL publik aplikasi, misalnya `https://laundry.example.com`.
+   - `DB_PASSWORD` dan `DB_ROOT_PASSWORD`: password database yang kuat.
+   - `APP_PORT` (opsional, default `8080`) dan `IMAGE_TAG` (opsional, default `latest`).
+   - Jika memakai SMTP, isi `MAIL_MAILER=smtp`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, dan `MAIL_FROM_ADDRESS`.
+4. Jika package GHCR masih private, tambahkan kredensial registry GHCR di Portainer; atau ubah visibilitas package menjadi public.
+5. Deploy stack. Setelah workflow menerbitkan image baru, gunakan **Pull and redeploy** di Portainer agar tag `latest` ditarik ulang. Migrasi database berjalan otomatis saat container `app` mulai.
+
+Volume `db_data` dan `app_storage` menyimpan data database dan file aplikasi secara persisten.
